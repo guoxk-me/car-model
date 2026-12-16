@@ -1,6 +1,15 @@
 # Car Model · 汽车建模工程
 
-这里维护各车型的 Blender 工程和网页模型。当前收录小米 YU7。前端仓库 `car-web` 通过 Git 子模块读取已提交的 `assets/yu7.glb`。只开发前端时，无需安装 Blender 或运行本仓库的构建命令。
+这里维护各车型的 Blender 工程和网页模型。当前收录小米 YU7。前端仓库 [car-web](https://github.com/guoxk-me/car-web) 通过 Git 子模块读取已提交的 `assets/yu7.glb`。只开发前端时，无需安装 Blender 或运行本仓库的构建命令。
+
+## 获取建模工程
+
+```sh
+git clone https://github.com/guoxk-me/car-model.git
+cd car-model
+```
+
+直接查看模型可打开 [Blender 工程](xiaomi-yu7.blend)，或下载 [网页模型](assets/yu7.glb)。运行交互配置器请参考 [前端启动说明](https://github.com/guoxk-me/car-web#本地启动)。
 
 ## 修改小米 YU7 模型
 
