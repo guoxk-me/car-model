@@ -1,0 +1,10 @@
+node_modules/
+.work/
+.DS_Store
+__pycache__/
+*.blend[0-9]*
+*.blend@
+*.zip
+/yu7-*.png
+/assets/yu7-raw.glb
+/occlusion.json

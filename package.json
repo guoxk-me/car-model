@@ -1,0 +1,19 @@
+{
+  "name": "yu7-model",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "export": "\"${BLENDER:-blender}\" -b xiaomi-yu7.blend --python-exit-code 1 -P tools/export-yu7.py",
+    "bake": "\"${BLENDER:-blender}\" -b --factory-startup --python-exit-code 1 -P tools/bake-occlusion.py -- assets/yu7-raw.glb occlusion.json",
+    "optimize": "node tools/optimize.mjs",
+    "build": "npm run export && npm run bake && npm run optimize -- occlusion.json"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "1.3.0"
+  }
+}
