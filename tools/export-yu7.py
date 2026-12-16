@@ -45,7 +45,7 @@ glass = {
     '05b': ([.025, .045, .048], .51),
     '05c': ([.014, .023, .033], .72),
     '05d': ([.21, .28, .36], .16),
-    '05e': ([.36, .015, .02], .29),
+    '05e': ([.074, .080, .096], .24),
 }
 
 
@@ -156,7 +156,7 @@ for (mask, name), (positions, normals, indices) in sorted(batches.items()):
 
 
 doc = {
-    'asset': {'version': '2.0', 'generator': 'Xiaomi YU7 v6 Web export'},
+    'asset': {'version': '2.0', 'generator': 'Xiaomi YU7 v7 Web export'},
     'scene': 0,
     'scenes': [{'name': 'YU7', 'nodes': list(range(len(nodes)))}],
     'nodes': nodes, 'meshes': meshes, 'materials': [materials[name] for name in usedNames],

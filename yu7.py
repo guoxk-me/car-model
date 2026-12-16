@@ -1,4 +1,4 @@
-"""Xiaomi YU7 v6 | 2026 RWD Standard exterior and five-seat cabin, in metres. Run in a new Blender background session."""
+"""Xiaomi YU7 v7 | 2026 RWD Standard exterior and five-seat cabin, in metres. Run in a new Blender background session."""
 import bpy, sys
 from math import sin, cos, pi, sqrt, exp
 from mathutils import Vector, Matrix, Euler
@@ -183,7 +183,7 @@ windscreen_glass = thin_glass('05a |  Windscreen glass', (0.161, 0.209, 0.19), 0
 privacy_glass = thin_glass('05b |  Privacy glass', (0.085, 0.113, 0.117), 0.085, 0.62, 0.035, (0.68, 0.74, 0.78))
 roof_glass = thin_glass('05c |  Panoramic glass', (0.068, 0.098, 0.116), 0.18, 0.82, 0.014, (0.80, 0.85, 0.90))
 headlamp_glass = thin_glass('05d |  Headlamp lens', (0.76, 0.82, 0.86), 0.065, 0.72, 0.028)
-taillamp_glass = thin_glass('05e |  Smoked tail lens', (0.36, 0.015, 0.020), 0.16, 0.86, 0.012)
+taillamp_glass = thin_glass('05e |  Smoked tail lens', (0.66, 0.68, 0.71), 0.16, 0.86, 0.012)
 tire = mat('06  |  Tyre rubber', (0.0045, 0.005, 0.006), 0.0, 0.44)
 silver = mat('07  |  Diamond cut aluminium', (0.74, 0.78, 0.82), 0.94, 0.15, 0.35, 0.04)
 steel = mat('08  |  Graphite metal', (0.085, 0.098, 0.115), 0.82, 0.24, 0.25, 0.06)
@@ -337,7 +337,7 @@ sections = [
     (-2.404, 0.242, -2.145, 0.254, 0.916, 0),
     (-2.418, 0.344, -2.145, 0.354, 0.938, 0),
     (-2.444, 0.460, -2.145, 0.466, 0.948, 0),
-    (-2.49588, 0.562, -2.145, 0.566, 0.954, 0),
+    (-2.49616, 0.562, -2.145, 0.566, 0.954, 0),
     (-2.466, 0.634, -2.145, 0.642, 0.953, 0.002),
     (-2.402, 0.688, -2.140, 0.704, 0.952, 0.010),
     (-2.308, 0.744, -2.105, 0.760, 0.953, 0.024),
@@ -401,21 +401,13 @@ CURTAIN_POLY_RAW = [
     (0.876, 2.52),
 ]
 CURTAIN_POLY = [(t, q * Q_SCALE) for t, q in path(CURTAIN_POLY_RAW, True, 4)]
-GRILLE_POLY_RAW = [
-    (-0.822, 0.56),
-    (-0.752, 1.32),
-    (-0.605, 2.52),
-    (-0.515, 2.87),
-    (0.0, 2.88),
-    (0.515, 2.87),
-    (0.605, 2.52),
-    (0.752, 1.32),
-    (0.822, 0.56),
-    (0.700, 0.44),
-    (0.36, 0.41),
-    (0.0, 0.40),
-    (-0.36, 0.41),
-    (-0.700, 0.44),
+# AI modified: use the same shoulder stations on the bumper cut and its black surround.
+grilleEdge = [
+    (0.0, 2.88), (0.32, 2.876), (0.459, 2.867), (0.523, 2.835), (0.565, 2.712),
+    (0.618, 2.386), (0.716, 1.589), (0.792, 0.90), (0.817, 0.60),
+]
+GRILLE_POLY_RAW = [(-t, q) for t, q in grilleEdge[:0:-1]] + grilleEdge + [
+    (0.78, 0.479), (0.7, 0.44), (0.36, 0.41), (0.0, 0.40), (-0.36, 0.41), (-0.7, 0.44), (-0.78, 0.479),
 ]
 GRILLE_POLY = [(t, q * Q_SCALE) for t, q in path(GRILLE_POLY_RAW, True, 5)]
 
@@ -451,7 +443,7 @@ TAIL_RECESS_POLY = [(t, q * Q_SCALE) for t, q in path(TAIL_RECESS_RAW, True, 3)]
 PLATE_RECESS_RAW = [(-0.34, 31.35), (0.34, 31.35), (0.37, 33.15), (-0.37, 33.15)]
 PLATE_RECESS_POLY = [(t, q * Q_SCALE) for t, q in PLATE_RECESS_RAW]
 
-REAR_VENT_RAW = [(0.908, 29.57), (0.971, 29.20), (0.988, 29.60), (0.965, 31.48), (0.940, 31.89), (0.917, 30.97)]
+REAR_VENT_RAW = [(.907, 29.85), (.950, 29.50), (.972, 29.71), (.970, 30.51), (.961, 31.35), (.946, 31.45), (.917, 30.56)]
 REAR_VENT_POLY = [(t, q * Q_SCALE) for t, q in path(REAR_VENT_RAW, True, 3)]
 
 
@@ -488,7 +480,7 @@ def recess_depth(q, t):
     if 28.95 < q < 32.9 and 0.84 < at < 0.998:
         sd = poly_signed_dist(at, qs, REAR_VENT_POLY)
         if sd > 0:
-            d = max(d, 0.028 * ease(sd / 0.016))
+            d = max(d, 0.028)
     return d
 
 
@@ -543,15 +535,14 @@ def flank(x, z, d=0.0):
     top, width = belt(x)
     v = limit((top - z) / (top - 0.205))
     door = gauss((x + 0.06) / 1.03)
-    # AI modified: let the shoulder roll into the door before the lower character line.
-    waist = (0.017 + 0.028 * door) * sin(pi * v) ** 2 + 0.045 * v**3
-    tuck = 0.021 * gauss((v - 0.73) / 0.14) * door * v**2
-    # AI modified: give the fender duct a narrow leading fold and a long, gradual door return.
-    crease_x = -1.021 + 0.296 * ease((0.813 - z) / 0.47)
+    # AI modified: use one long concave door skin between the shoulder and the rising sill return.
+    waist = (0.017 + 0.005 * door) * sin(pi * v) ** 2 + 0.045 * v**3
+    crease_x = -1.013 + 0.295 * ease((0.817 - z) / 0.45)
     setback = x - crease_x
-    scoop = (0.032 * ease((setback + 0.030) / 0.098) * gauss((setback - 0.065) / 0.36)
-             * ease((z - 0.308) / 0.196) * ease((0.861 - z) / 0.101))
-    return width - waist + tuck - scoop + d
+    floor_z = 0.372 + 0.060 * (x + 0.73)
+    scoop = (0.021 * ease((setback + 0.027) / 0.098) * gauss((setback - 0.03) / 0.87)
+             * ease((z - floor_z + 0.018) / 0.149) * ease((0.853 - z) / 0.19))
+    return width - waist - scoop + d
 
 
 def low(x):
@@ -570,18 +561,23 @@ def skin(q, t):
         w = flank(xx, zz)
     sweep_x = 0.28 * f * f + 0.72 * (1 - sqrt(max(0, 1 - f**6)))
     lx = mix(x, xx, sweep_x)
-    # Clean, broad, flat-crowned central clamshell bonnet with smooth outer fender bulges
-    wing = h * (
-        1.08 * gauss((f - 0.780) / 0.205)
-        + 0.114 * gauss((f - 0.568) / 0.082) - .108 * gauss((f - .49)/.094)
-    )
-    # A shallow scallop leads the surface into the bonnet vents.
-    vent = 0.013 * gauss((f - 0.635 - 0.048 * (q - 11.1)) / 0.058) * gauss((q - 11.1) / 1.5)
+    # AI modified: raise the leading crease up to the inboard lamp tips. Let it die out at the lenses.
+    ridge = q - 4.1
+    span = 1 - ease((f - 0.36) / 0.24)
+    z += 0.036 * gauss(ridge / 1.26) * span
+    lx += 0.012 * (1 - gauss(ridge / 0.43)) * gauss(ridge / 1.25) * span
+    # The bonnet and vent share one valley, avoiding the second pinch above each light.
+    wing = h * (1.02 * gauss((f - 0.792) / 0.217) - 0.078 * gauss((f - 0.54) / 0.095))
+    vent = 0.009 * gauss((f - 0.635 - 0.048 * (q - 11.1)) / 0.069) * gauss((q - 11.1) / 1.55)
     crown = z - 0.015 * f * f + wing - vent
     lz = zz + (crown - zz) * sqrt(max(0, 1 - f**10))
     # Subtle outer chin tuck at bumper bottom corners so the wide front tyres read planted from head-on
     if q < 1.2:
         lz += 0.022 * ease((1.2 - q) / 1.2) * ease((f - 0.78) / 0.22)
+    # AI modified: recess the tailgate below the light bar and sharpen the bumper shoulder.
+    if 27.1 < q < 30.3:
+        ridge = 0.008 * gauss((q - 29.24) / (0.52 if q < 29.24 else 0.25))
+        lx += (ridge - 0.009 * gauss((q - 28.12) / 0.65)) * (1 - f ** 10)
     return Vector((lx, w * t, lz))
 
 
@@ -689,7 +685,9 @@ for j in range(len(Q_GRID) - 1):
                     aperture[start, end] = True
             continue
         cuts = (depths[j][k], depths[j + 1][k], depths[j + 1][k + 1], depths[j][k + 1])
-        if Q_GRID[j] < 14 and min(cuts) == 0 and max(cuts) > 0:
+        # AI modified: share the front duct edge treatment to keep the rear vents free of grid steps.
+        sideVent = Q_GRID[j] > 28.9 and abs(T_GRID[k]) > .84
+        if (Q_GRID[j] < 14 or sideVent) and min(cuts) == 0 and max(cuts) > 0:
             painted, lining, ends = [], [], []
             for i, index in enumerate(quad):
                 (lining if cuts[i] > 0 else painted).append(index)
@@ -758,6 +756,17 @@ for index in walls:
     shell.data.polygons[index].use_smooth = False
 
 for s in (-1, 1):
+    # AI modified: carry the bumper lip into the wheel opening instead of ending at the corner.
+    for start, finish, isFront in [(x_front, -1.5 - RX_IN, True), (x_tail, 1.5 + RX_IN, False)]:
+        rows = []
+        for x in seq(start, finish, 28):
+            base = low(x)
+            if isFront:
+                base += 0.017 * (1 - ease((x - start) / 0.12))
+            rows.append([side(s, x, base + dz, offset) for dz, offset in
+                         [(0.026,-0.003), (0.022,0.003), (0.015,0.007),
+                          (-0.012,0.002), (-0.024,-0.015), (-0.028,-0.139)]])
+        sweep('Bumper side return', rows, onyx, (s < 0) == isFront)
     # Return the arch trims into the sill at each end of the wheel opening.
     for xc in axles:
         outer_pts = arch_curve(xc, RX_OUT, RZ_OUT, 96)
@@ -774,18 +783,21 @@ for s in (-1, 1):
                 [
                     side(s, xo, zo, -0.002),
                     side(s, xo, zo, 0.006),
-                    side(s, xm1, zm1, 0.0127),
-                    side(s, xm2, zm2, 0.012),
+                    side(s, xm1, zm1, 0.01228),
+                    side(s, xm2, zm2, 0.01158),
                     side(s, xi, zi, 0.004),
                     side(s, xi, zi, -0.016),
-                    (xi, s * 0.709, zi),
+                    side(s, xi, zi, -0.026),
+                    (xi, s * 0.707, zi),
                 ]
             )
-        sweep('Wheel arch • gloss black flare', flare_rows, onyx, s == 1)
+        # AI modified: split the glossy lip from the matte liner to avoid a white reflection inside the wheel well.
+        sweep('Wheel arch • gloss black flare', [row[:6] for row in flare_rows], onyx, s == 1)
+        sweep('Arch liner', [row[5:] for row in flare_rows], shadow, s == 1)
         line('Wheel arch seam', [side(s, x, z, 0.0018) for x, z in outer_pts], 0.0016, shadow)
         mesh('Wheel house', [(x, s * 0.707, z) for x, z in inner_pts], [tuple(range(len(inner_pts)))], shadow)
 
-    sill_ps = [(-1.02, 0.229), (-0.84, 0.239), (-0.22, 0.285), (0.27, 0.314), (0.67, 0.281), (1.02, 0.261)]
+    sill_ps = [(-1.02, 0.229), (-0.84, 0.239), (-0.22, 0.304), (0.27, 0.342), (0.67, 0.309), (1.02, 0.261)]
     sweep(
         'Gloss black swept side skirt',
         [
@@ -818,7 +830,7 @@ roof = [
     (-.365,  1.440, -.268),
     (-.115,  1.538, -.075),
     (.120,   1.584, .135),
-    (.350,   1.59951, .350),
+    (.350,   1.60001, .350),
     (.750,   1.585, .740),
     (1.150,  1.555, 1.122),
     (1.500,  1.476, 1.438),
@@ -860,9 +872,14 @@ for s in (-1, 1):
     up_p = path(upper, False, 10)
     lo_p = path(lower, False, 10)
 
-    sweep('C-pillar & sail', [[pane(s, x, z) for z in seq(0.97, top, 28)] for x, y, top in [canopy(q, s) for q in seq(8.5, 12.0, 64)]], jade, s > 0)
+    # AI modified: start the painted sail at the trailing edge of the quarter light, leaving the glass clear.
+    canopy_edge = [(canopy(q, s)[0], canopy(q, s)[2]) for q in seq(1.0, 12.0, 132)]
+    sweep('C-pillar & sail', [[pane(s, x, z) for z in seq(0.97, profile(canopy_edge, x)[0], 28)]
+                              for x in seq(upper[-1][0] - .003, canopy_edge[-1][0], 44)], jade, s > 0)
+    # Fill the base of the windscreen frame where it narrows into the first door.
+    sweep('A-pillar foot', [[pane(s, x, z) for z in seq(.991, profile(canopy_edge, x)[0], 10)]
+                            for x in seq(-.805, upper[0][0], 20)], jade, s > 0)
     sweep('Beltline garnish', [[pane(s, x, z) for z in seq(0.94, z0 + 0.008, 12)] for x, z0 in lo_p], jade, s > 0)
-    canopy_edge = [(canopy(q, s)[0], canopy(q, s)[2]) for q in seq(1.0, 11.8, 120)]
     sweep('Roof rail trim', [[pane(s, x, z) for z in seq(z1 - 0.005, profile(canopy_edge, x)[0], 10)] for x, z1 in up_p], jade, s > 0)
 
     line('Roof seal', [canopy(q, s * 0.91) for q in seq(0.4, 11.75, 118)], 0.0055, onyx)
@@ -877,7 +894,7 @@ for s in (-1, 1):
         sweep('Black glazing pillar', [[pane(s, mix(a, b, u) + v, mix(z0, z1, u), 0.011) for v in (-w / 2, w / 2)] for u in seq(0, 1, 20)], onyx, s < 0)
         line('Glass joint', [pane(s, mix(a, b, t), mix(z0, z1, t), 0.013) for t in seq(0, 1, 24)], 0.0015, shadow)
 
-    for x, xt, z1 in [(-.852, -.755, 1.050), (.235, .232, 1.096), (1.235, 1.215, 1.152)]:
+    for x, xt, z1 in [(-.852, -.732, 1.056), (.235, .232, 1.096), (1.235, 1.215, 1.152)]:
         end = x if x < 1 else 0.988
         pts = [(xt, z1), (x, belt(x)[0]), (x - 0.030, 0.82), (x - 0.042, 0.65), (end - 0.030, 0.44), (end, low(end) + 0.01)]
         if x > 1:
@@ -893,21 +910,31 @@ for s in (-1, 1):
                 if skin(q, t).z > zg: l = t
                 else: h = t
             point = body(q, s * (l + h) / 2, 0.0012)
-            if xg > 0 and abs(point.y) < window(xg, zg):
+            if xg >= -.805 and abs(point.y) < window(xg, zg):
                 return pane(s, xg, zg, 0.0015)
             return point
         line('Door shutline', [gap(xp, zp) for xp, zp in path(pts, n=32)], 0.0018, shadow)
 
     for x, z in [(.047, .911), (1.048, .944)]:
-        pts = [(x + u, z + v) for u, v in [(-.080, .016), (.068, .016), (.082, .009), (.068, -.009), (.050, -.016), (-.072, -.016), (-.082, -.008)]]
-        patch('Flush door handle', lambda xh, zh: side(s, xh, zh, 0.0018), pts, jade, steps=6, flip=(s > 0))
-        trace('Handle hairline gap', lambda xh, zh: side(s, xh, zh, 0.0014), pts, 0.0013, shadow, True)
+        # AI modified: a rolled perimeter catches light on each flush handle without a raised rectangular pad.
+        pts = [(x + u, z + v + u * .05) for u, v in [(-.080, .011), (-.069, .018), (.066, .018),
+               (.081, .014), (.073, -.004), (.054, -.017), (-.068, -.017), (-.081, -.012)]]
+        border = path(pts, True, 5)
+        sweep('Flush door handle', [
+            [side(s, mix(x, u, k), mix(z, v, k), d) for u, v in border]
+            for k, d in [(0.001, .0024), (.80, .0024), (.95, .0022), (1, .0008)]], jade, s > 0, True)
+        line('Handle hairline gap', [side(s, u, v, .001) for u,v in border], .0012, shadow, True)
 
     vent = [(-1.014, .808), (-.969, .859), (-.906, .867), (-.657, .876), (-.684, .825), (-.771, .818)]
     patch('Fender air outlet', lambda xv, zv: side(s, xv, zv, 0.004), vent, onyx, steps=8, flip=(s > 0))
     trace('Vent blade', lambda xv, zv: side(s, xv, zv, 0.009), [(-.958, .834), (-.895, .848), (-.730, .860)], 0.0045, steel)
-    box('Side camera housing', side(s, -.898, .852, 0.011), (.042, .022, .026), onyx, 0.007)
-    ball('Side camera lens', side(s, -.898, .852, 0.018), (.011, .007, .011), lens)
+    # AI modified: the forward camera sits in a recessed gloss pod ahead of the door joint.
+    pod = [(-.972,.815), (-.964,.844), (-.940,.860), (-.866,.864), (-.871,.815)]
+    patch('Side camera housing', lambda x,z: side(s,x,z,.013), pod, onyx, steps=5, flip=s>0)
+    trace('Side camera seal', lambda x,z: side(s,x,z,.013), pod, .0014, shadow, True)
+    for d, r, m in [(.014,.010,steel), (.016,.008,black), (.018,.0055,lens), (.020,.0024,shadow)]:
+        ball('Side camera lens', side(s,-.952,.838,d), (r,.0028,r), m)
+    line('Fender sensor', [side(s,-.903,z,.014) for z in (.831,.846)], .003, shadow)
 
 
     # Pillar camera and compact vertical unlock panel, as on the current RWD trim.
@@ -918,33 +945,35 @@ for s in (-1, 1):
                for z in seq(1.125,1.224,18)],onyx,True)
         for z in (1.144,1.171,1.199):
             ball('Pillar | key symbol',pane(s,.241+.19*(z-1.14),z,.017),(.005,.002,.004),steel)
-    trace('Mirror stalk', lambda x, y, z: (x, s * y, z), [(-.595, .840, 1.015), (-.570, .902, 1.028), (-.558, .958, 1.076)], 0.026, onyx)
-    box('Mirror base plinth', (-.600, s * .838, 1.018), (.142, .052, .030), onyx, 0.011, (0, 0.12, -s * 0.18))
-    m_rows = []
-    for u in seq(0.0, 1.0, 26):
-        env = sin(u * pi) ** 0.42
-        if u < 0.04: env = max(env, 0.02)
-        if u > 0.96: env = max(env, 0.02)
-        y_m = s * (0.922 + 0.215 * u)
-        x_c = -0.574 + 0.062 * u * u
-        z_c = 1.112 + 0.016 * sin(u * pi * 0.85)
-        rx = 0.106 * env
-        rz = 0.072 * env * (1.0 - 0.18 * u)
-        ring = []
-        for a in seq(0, 2 * pi, 32)[:-1]:
-            ca, sa = cos(a), sin(a)
-            xl = rx * (ca * 1.12 if ca < 0 else ca * 0.68)
-            zl = rz * (sa * (1.04 if sa > 0 else 0.90))
-            ring.append((x_c + xl, y_m, z_c + zl))
-        m_rows.append(ring)
-    sweep('Aerodynamic mirror shell', m_rows, onyx, flip=(s < 0), wrap=True)
-    # The rear of the pod is slightly convex, following the shape of the mirror.
-    mirror_outline = [(-.080,-.014),(-.046,-.037),(.038,-.035),(.082,-.021),(.079,.017),(.043,.045),(-.042,.045),(-.076,.025)]
-    def mirrorSurface(y,z):
-        return (-.501+.16*y-.045*(y/.10)**2-.012*(z/.057)**2,s*(1.028+y),1.120+z)
-    patch('Mirror glass',mirrorSurface,mirror_outline,steel,flip=s<0)
-    trace('Mirror perimeter',mirrorSurface,mirror_outline,.0038,onyx,True)
-    line('Mirror indicator', [(-.650 + 0.056 * u, s * (0.962 + 0.145 * u), 1.110 + 0.008 * u) for u in seq(0, 1, 16)], 0.0028, led_soft)
+    # AI modified: loft the mirror from the front cap to the rear glass with a separate lower camera foot.
+    arm = [(.831, .062, .025), (.886, .054, .022), (.964, .048, .020),
+           (.990, .039, .017), (1.012, .022, .009), (1.018, .002, .002)]
+    sweep('Mirror camera foot', [
+        [(-.594 + rx*cos(a), s*y, 1.018 + rz*sin(a)) for a in seq(0, 2*pi, 28)[:-1]]
+        for y, rx, rz in path(arm, n=5)], onyx, flip=s<0, wrap=True)
+    ball('Mirror support', (-.567, s*.994, 1.052), (.043, .029, .036), onyx)
+    for y, z, r, m in [(.996,1.009,.012,steel), (1.001,1.006,.009,shadow), (1.004,1.004,.006,lens)]:
+        ball('Mirror underside camera', (-.600,s*y,z), (r,r*.68,r), m)
+
+    outline = [(-.098,-.020),(-.080,-.042),(-.025,-.047),(.062,-.044),(.091,-.032),
+               (.099,-.012),(.090,.026),(.052,.056),(-.019,.071),(-.061,.064),(-.090,.033)]
+    def mirrorSurface(y,z,u=1.0):
+        return (-.501 + .17*y - .153*(1-u) - .007*(y/.10)**2 - .004*(z/.07)**2,
+                s*(1.025 + y), 1.118 + z)
+
+    outer = path(outline, True, 6)
+    pod = [(0,.003),(.016,.245),(.09,.568),(.24,.806),(.47,.979),
+           (.72,1.045),(.92,1.032),(.99,1.012),(1,1),(.989,.951)]
+    sweep('Mirror painted cap', [[mirrorSurface(w*y, w*z, t) for y,z in outer]
+                                  for t,w in path(pod, n=4)], onyx, flip=s>0, wrap=True)
+    patch('Mirror glass', lambda y,z: mirrorSurface(y*.962,z*.962,.990), outline, steel, flip=s<0)
+    trace('Mirror bezel', mirrorSurface, outline, .003, onyx, True)
+    # A smoked turn signal follows the curved seam separating the two shell halves.
+    for sign in (-1,1):
+        lip = [mirrorSurface(sign*w*.098, -.005, t) for t,w in path(pod[:7], n=6)]
+        line('Mirror seam', lip, .0026, shadow)
+        if sign > 0:
+            line('Mirror indicator lens', [(x, y+s*.001, z) for x,y,z in lip[5:]], .0018, steel)
 
 pts_flap = [(1.785, .912), (1.855, .938), (1.960, .925), (1.980, .882), (1.955, .808), (1.820, .814)]
 trace('Charging flap', lambda xf, zf: side(-1, xf, zf, 0.0012), pts_flap, 0.0014, shadow, True)
@@ -952,42 +981,33 @@ trace('Charging flap', lambda xf, zf: side(-1, xf, zf, 0.0012), pts_flap, 0.0014
 for a in (-1, 1):
     trace('Windscreen wiper', lambda q, t: canopy(q, t, 0.005), [(.76, a * .81), (.70, a * .44), (.74, a * .03)], 0.005, onyx)
 
-lidar_rows = []
-for u in seq(0.0, 1.0, 26):
-    x_l = -0.258 + 0.315 * u
-    q_l = 3.74 + 1.35 * u
-    _, _, z_base = canopy(q_l, 0.0, -0.004)
-    front_env = ease(u / 0.10) if u < 0.10 else 1.0
-    rear_env = 1.0 - 0.38 * ease((u - 0.42) / 0.58)
-    w_bot = 0.128 * front_env * rear_env
-    w_top = 0.096 * front_env * rear_env
-    h_l = 0.029 * (sin(min(1.0, u ** 0.50) * pi) ** 0.50)
-    pts_sec = [
-        (-w_bot, -0.005),
-        (-w_bot * 0.94, h_l * 0.36),
-        (-w_top * 1.05, h_l * 0.86),
-        (-w_top * 0.85, h_l * 0.98),
-        (-w_top * 0.35, h_l * 1.00),
-        (w_top * 0.35, h_l * 1.00),
-        (w_top * 0.85, h_l * 0.98),
-        (w_top * 1.05, h_l * 0.86),
-        (w_bot * 0.94, h_l * 0.36),
-        (w_bot, -0.005),
-    ]
-    lidar_rows.append([(x_l, yp, z_base + zp) for yp, zp in pts_sec])
-sweep('LiDAR pebble fairing', lidar_rows, onyx, flip=True)
-z_vis = canopy(3.86, 0.0)[2]
-lidar_visor = [
-    [(-0.254 + 0.014 * (t * t), 0.080 * t, z_vis + 0.003 + 0.018 * v) for t in seq(-1, 1, 18)]
-    for v in seq(0.0, 1.0, 6)
+# AI modified: wrap a single continuous scanner shell around the curved header.
+# The optical face and cap share vertices at the reveal, including the front corners.
+lidarProfile = [
+    (3.54, -.005, .060), (3.60, .001, .093), (3.66, .005, .134), (3.72, .012, .141),
+    (3.76, .037, .138), (3.84, .047, .137), (4.02, .044, .131), (4.28, .033, .121),
+    (4.65, .014, .100), (4.97, .003, .086), (5.13, -.005, .066)
 ]
-sweep('LiDAR optical visor', lidar_visor, shadow, flip=False)
+lidarRows = []
+for q, lift, width in path(lidarProfile, n=5):
+    row = []
+    for u in seq(-1, 1, 48):
+        corner = abs(u) ** 3
+        shoulder = sqrt(max(0, 1 - u ** 6))
+        station = q + .19 * corner * gauss((q - 3.78) / .56)
+        row.append(canopy(station, u * width / window(canopy(station, 1)[0], canopy(station, 1)[2]),
+                          lift * shoulder - .004 * corner))
+    lidarRows.append(row)
+scanGlass = mat('Scanner | optical band', (.0035, .005, .009), .38, .118, .7, .085)
+sweep('LiDAR pebble fairing', lidarRows, onyx, mats=[onyx, scanGlass],
+      face_mat_fn=lambda i,j: int(15 <= i < 22 and 3 <= j < 45))
+line('LiDAR | window seal', lidarRows[22][3:46], .0012, black)
 
 # Sculpted flowing hollow roof spoiler
 for s in (-1, 1):
     sp_rows = []
     for u in seq(0.0, 1.0, 40):
-        t_y = 0.008 + 0.655 * u
+        t_y = 0.663 * u
         outer_blend = ease((u - 0.68) / 0.32)
         x_shift = -0.085 * (u ** 2.4) - 0.10 * outer_blend
         z_drop = .035 -0.066 * (t_y ** 2) - 0.034 * outer_blend
@@ -1061,11 +1081,15 @@ for sign in (-1, 1):
 
         def doorPoint(t, z, inset=0):
             x = x0 + span * t - 0.147 * ease((0.788 - z) / 0.36) * ease((t - 0.74) / 0.26) * (not front)
+            # AI modified: angle the leading edge under the A-pillar so the door card cannot pierce the paint.
             curve = 0.018 * (2 * t - 1) ** 4
+            if front:
+                curve -= .038 * (1 - ease(t / .25)) * ease((z - .864) / .155)
             return (x, sign * (0.769 + curve - inset), z)
 
         def rail(t):
-            return 1.065 + 0.041 * (x0 + t * span) + 0.021 * (x0 + t * span) ** 2
+            x = x0 + t * span
+            return 1.065 + .041 * x + .021 * x*x - .029 * (1 - ease((x + .84) / .135))
 
         def panel(t):
             return 0.688 + 0.033 * (1 - t) + 0.123 * ease((0.50 - t) / 0.395)
@@ -1086,8 +1110,8 @@ for sign in (-1, 1):
                         (z - 0.039, 0.004),
                         (z - 0.022, 0.011),
                         (z, 0.003),
-                        (z + 0.004, -0.065),
-                        (z - 0.034, -0.073),
+                        (z + 0.004, -0.047),
+                        (z - 0.034, -0.057),
                         (0.347, -0.063),
                     ]
                 ]
@@ -1949,6 +1973,13 @@ def createCockpit():
         legend(['M', 'N', 'C', 'P', 'V', 'S'][j], screen(0.0156, -0.069 + j * 0.019, -0.095), 0.008, angle, black)
     group('06H  |  Windshield module · 内后视镜')
     box('Windscreen | camera housing', (-0.156, 0, 1.478), (0.226, 0.191, 0.063), black, 0.028, (0, -0.28, 0))
+    # AI modified: mask the windshield camera mount with the dark upper ceramic band.
+    sweep('Windscreen | camera mask', [[canopy(q, u * half, -.002) for u in seq(-1,1,28)]
+          for q, half in path([(3.65,.155),(3.70,.179),(3.97,.205),(4.27,.279),(4.58,.325)],n=6)], black)
+    # The forward cameras sit just below the ceramic band.
+    for y in (-.028, .028):
+        for x, radius, finish in [(-.266,.016,black),(-.271,.012,steel),(-.274,.010,lens),(-.276,.006,shadow)]:
+            ball('Windscreen | camera optic', (x,y,1.450), (.004,radius,radius), finish)
     line('Mirror | mount', [(-0.169, 0, 1.459), (-0.131, 0, 1.395)], 0.014, black)
     box('Mirror | rear view', (-0.116, 0, 1.388), (0.029, 0.244, 0.068), black, 0.014, (0, -0.125, -0.13))
     box('Mirror | glass', (-0.101, 0, 1.39), (0.003, 0.233, 0.059), steel, 0.00145, (0, -0.125, -0.13))
@@ -2420,56 +2451,122 @@ for s in (-1, 1):
     def face(d):
         return lambda t, q: body(q, t * s, d)
 
-    trace('Headlamp outer bezel', face(0.002), HEAD_POLY_RAW, 0.0048, onyx, True)
-    patch('Headlamp inner housing', face(-0.054), HEAD_POLY_RAW, onyx, steps=16, flip=s < 0)
-    upper_duct = [
-        (0.562, 5.38),
-        (0.660, 5.82),
-        (0.770, 6.53),
-        (0.868, 7.07),
-        (0.932, 7.09),
-        (0.938, 6.00),
-        (0.835, 5.74),
-        (0.710, 5.50),
-    ]
-    patch('Headlamp aero duct', face(-0.042), upper_duct, shadow, steps=12, flip=s < 0)
-    trace('Aero duct chrome accent', face(-0.024), [(0.812, 5.98), (0.830, 6.58)], 0.009, steel)
-    trace('Aero duct subtle glint', face(-0.014), [(0.814, 6.03), (0.830, 6.54)], 0.0032, led_soft)
-    # Twin recessed projector lenses below the sleek horizontal DRL blade
-    for t_p, q_p in [(0.680, 4.96), (0.834, 5.18)]:
-        outer = [
-            (t_p + u, q_p + v)
-            for u, v in [
-                (-0.044, -0.17),
-                (-0.042, 0.14),
-                (-0.018, 0.21),
-                (0.038, 0.19),
-                (0.044, -0.10),
-                (0.025, -0.20),
-            ]
-        ]
-        patch('Projector shroud', face(-0.038), outer, black, steps=6, flip=s < 0)
-        trace('Optic rim', face(-0.036), outer, 0.0025, steel, True)
-        optic = [(t_p + 0.026 * cos(a), q_p + 0.135 * sin(a)) for a in seq(0, 2 * pi, 10)[:-1]]
-        patch('Projector optic', face(-0.026), optic, lens, steps=6, flip=s < 0)
-        trace(
-            'Projector highlight',
-            face(-0.023),
-            [(t_p - 0.018, q_p + 0.062), (t_p, q_p + 0.086), (t_p + 0.016, q_p + 0.070)],
-            0.0018,
-            silver,
+    # AI modified: keep the air passage open above the blade and glaze only the projector chamber.
+    trace('Headlamp outer bezel', face(0.002), HEAD_POLY_RAW, 0.0034, onyx, True)
+    patch('Headlamp inner housing', face(-0.056), HEAD_POLY_RAW, shadow, steps=10, flip=s < 0)
+
+    def lightGuide(t):
+        return 4.945 + (t - 0.54) * 2.98 + 0.055 * ease((t - 0.79) / 0.17)
+
+    def guidePoint(t, height, lift):
+        taper = min(0.34 + 0.66 * ease((t - 0.529) / 0.036), 1 - 0.31 * ease((t - 0.939) / 0.019))
+        return body(lightGuide(t) + height * taper, t * s, lift)
+
+    # A continuous dark shelf under the upper tunnel carries the separate prism.
+    sweep(
+        'Headlamp aero duct',
+        [
+            [guidePoint(t, h, d) for h, d in [(-0.19, -0.021), (0.136, -0.006), (0.22, -0.016), (0.52, -0.060)]]
+            for t in seq(0.546, 0.953, 46)
+        ],
+        onyx, flip=s > 0,
+    )
+    for t in seq(0.762, 0.909, 20):
+        sweep(
+            'Tunnel • moulded strake',
+            [[guidePoint(t + u, h, d) for u in (-0.001, 0.001)] for h, d in [(0.214, -0.013), (0.466, -0.046)]],
+            black, flip=s < 0,
         )
-    drl_main = [(0.541, 4.951), (0.595, 5.126), (0.715, 5.469), (0.835, 5.799), (0.949, 6.132)]
-    trace('DRL housing carrier', face(-0.010), drl_main, 0.0122, steel)
-    trace('Main blade DRL', face(0.0005), drl_main, 0.0057, led)
-    trace('DRL lower chrome bevel', face(-0.002), [(t, q-.135) for t,q in drl_main[1:]], .0021, silver)
-    trace('Lower optical fin', face(-0.020), [(0.786, 5.30), (0.772, 4.74)], 0.0028, steel)
-    lower_lens = drl_main + [(0.950, 5.37), (0.918, 4.66), (0.830, 4.36), (0.715, 4.31), (0.601, 4.52), (0.547, 4.73)]
-    patch('Headlamp clear glass cover', face(0.0012), lower_lens, headlamp_glass, steps=16, flip=s < 0)
+    for start, width, depth, finish in [(0.798, 0.036, -0.026, onyx), (0.807, 0.017, -0.021, silver),
+                                        (0.824, 0.003, -0.018, led_soft)]:
+        sweep(
+            'Upper duct • bevelled prism',
+            [[body(q + 0.161 * u, s * (start + u * width + drift), depth + glint) for u, glint in
+              [(0, -0.003), (0.09, 0), (0.77, 0.002), (0.96, 0), (1, -0.004)]]
+             for q, drift in [(5.988, 0), (6.048, 0.001), (6.488, 0.009), (6.573, 0.011)]],
+            finish, flip=s < 0,
+        )
+    # AI modified: the light guide has a narrow emitting edge and a ribbed diffuser below it.
+    guideSection = [
+        (-0.243, -0.024), (-0.228, -0.006), (-0.20, 0.000), (-0.172, 0.001),
+        (-0.138, 0.001), (-0.016, 0.0016), (0.003, 0.002), (0.063, 0.002),
+        (0.089, 0.001), (0.112, -0.001), (0.134, -0.004), (0.147, -0.017),
+    ]
+    sweep(
+        'Main blade DRL',
+        [[guidePoint(t, h, d) for h, d in guideSection] for t in seq(0.537, 0.958, 88)],
+        onyx, flip=s > 0, mats=[onyx, steel, silver, led],
+        face_mat_fn=lambda j, k: (0, 0, 1, 0, 1, 2, 3, 2, 0, 0, 1)[k] if 2 <= j <= 86 else 0,
+    )
+    flutes, facets = [], []
+    for t in seq(0.557, 0.934, 173):
+        start = len(flutes)
+        for h in (-0.133, -0.023):
+            flutes.extend(guidePoint(t + u, h, d) for u, d in [(0, 0.0018), (0.00051, 0.0022), (0.00103, 0.0018)])
+        for k in (start, start + 1):
+            quad = (k, k + 3, k + 4, k + 1)
+            facets.append(quad if s > 0 else quad[::-1])
+    mesh('DRL diffuser • microprisms', flutes, facets, lens, False)
+
+    # Mount the optical axes towards the road, independently of the swept cover and bonnet curvature.
+    for t, q, radius, height, depth, cant in [
+        (0.659, 4.781, 0.012, 0.0072, 0.017, 0.19),
+        (0.745, 4.748, 0.031, 0.017, 0.030, 0.18),
+        (0.869, 5.115, 0.029, 0.0185, 0.036, 0.33),
+    ]:
+        centre = skin(q, t * s)
+
+        def opticPoint(u, v, projection):
+            return centre + Vector((depth + u * radius * cant - projection, s * u * radius, v * height))
+
+        rings = []
+        for scale, projection in [(1.27, -0.029), (1.27, -0.003), (1.15, 0.002), (1.06, 0.003),
+                                  (1, 0.002), (0.92, -0.005), (0.81, -0.008), (0.69, -0.003),
+                                  (0.54, 0.003), (0.31, 0.006), (0.008, 0.007)]:
+            ring = []
+            for angle in seq(0, 2 * pi, 40)[:-1]:
+                u, v = cos(angle), sin(angle)
+                r = scale / (u**6 + v**6)**(1 / 6)
+                ring.append(opticPoint(u * r, v * r, projection))
+            rings.append(ring)
+        sweep(
+            'Matrix projector • reflector, bezel and convex optic', rings, onyx, flip=s < 0, wrap=True,
+            mats=[onyx, steel, silver, lens],
+            face_mat_fn=lambda j, k: (0, 1, 1, 2, 1, 0, 2, 1, 3, 3)[j],
+        )
+        for u in (-0.30, 0, 0.30):
+            sweep(
+                'Projector • collimator cell',
+                [[opticPoint(u + a, v, d) for a, d in [(-0.132, 0.0068), (-0.094, 0.008), (0.11, 0.008), (0.132, 0.0068)]]
+                 for v in (-0.30, 0.18, 0.32)],
+                silver, flip=s < 0, mats=[silver, led_soft, steel],
+                face_mat_fn=lambda j, k: 1 if u == 0 and k == 1 and j == 0 else 2 if k == 2 else 0,
+            )
+
+    lowerRim = [
+        (0.544, 4.792), (0.602, 4.766), (0.657, 4.681), (0.727, 4.48), (0.806, 4.457),
+        (0.874, 4.593), (0.909, 4.811), (0.929, 5.286), (0.941, 5.759),
+    ]
+    outerRim = [
+        (0.539, 4.773), (0.598, 4.495), (0.656, 4.366), (0.719, 4.296), (0.805, 4.308),
+        (0.88, 4.469), (0.916, 4.661), (0.946, 5.096), (0.955, 5.846),
+    ]
+    bezelRows, lensRows = [], []
+    for (t, q), (u, h) in zip(path(lowerRim), path(outerRim)):
+        bezelRows.append([body(mix(q, h, w), s * mix(t, u, w), d) for w, d in
+                          [(0, -0.024), (0, -0.005), (0.09, -0.0019), (0.77, -0.001), (1, -0.004)]])
+        lensRows.append([body(mix(h, lightGuide(u) - 0.16, w), s * u, 0.0009 + 0.003 * sin(pi * w))
+                         for w in seq(0, 1, 13)])
+    sweep('Projector chamber • lower return', bezelRows, onyx, flip=s < 0)
+    trace('Projector chamber • bright lip', face(-0.002), lowerRim, 0.00095, steel)
+    sweep('Headlamp clear glass cover', lensRows, headlamp_glass, flip=s > 0)
+    for t in (0.807, 0.817):
+        sweep('Optical divider', [[body(q, (u + t) * s, depth) for depth in (-0.031, -0.013, -0.010)]
+                                  for u, q in [(-0.006, 4.753), (0.009, 5.33), (0.012, 5.44)]], steel, flip=s > 0)
 
     # Outer clamshell fender seam continuing cleanly from headlamp upper outer edge into wing
-    trace('Lamp shoulder joint', face(0.001), [(0.962, 6.47), (0.978, 6.52), (1.0, 6.56)], 0.00165, shadow)
-    corner = skin(6.56, 1)
+    trace('Lamp shoulder joint', face(0.001), [(0.962, 6.173), (0.978, 6.279), (1.0, 6.441)], 0.00165, shadow)
+    corner = skin(6.441, 1)
     trace(
         'Wing joint',
         lambda xw, zw: side(s, xw, zw, 0.001),
@@ -2478,184 +2575,125 @@ for s in (-1, 1):
         shadow,
     )
 
-    # Outboard razor-slim air curtain hugging the curved front bumper corner
-    trace('Air curtain bezel', face(0.001), CURTAIN_POLY_RAW, 0.0038, onyx, True)
-    patch('Air curtain dark duct', face(-0.042), CURTAIN_POLY_RAW, shadow, steps=10, flip=s < 0)
-    trace('Curtain inner blade', face(-0.018), [(0.917, 1.90), (0.916, 2.75), (0.903, 3.58)], 0.0055, black)
+    trace('Air curtain bezel', face(0.001), CURTAIN_POLY_RAW, 0.0035, onyx, True)
+    patch('Air curtain dark duct', face(-0.045), CURTAIN_POLY_RAW, shadow, steps=7, flip=s < 0)
+    # A gloss inlet lip transitions to the matte recessed air guide on the wheel side.
+    curtainSections = [
+        (1.625, 0.905, 0.909, 0.916), (1.96, 0.889, 0.906, 0.928),
+        (2.56, 0.875, 0.9, 0.94), (3.29, 0.86, 0.896, 0.954), (3.46, 0.877, 0.913, 0.955),
+    ]
+    sweep(
+        'Sculpted air curtain return',
+        [[body(q, s * t, d) for t, d in [
+            (left, -0.029), (left, -0.004), (left + 0.002, -0.002), (centre, -0.009),
+            (centre + 0.0012, -0.010), (right - 0.005, -0.036), (right, -0.044),
+        ]] for q, left, centre, right in path(curtainSections, n=8)],
+        onyx, flip=s < 0, mats=[onyx, black], face_mat_fn=lambda j, k: int(k > 3),
+    )
 
-    patch('Sculpted air curtain return', face(-.013), [(.859,3.39),(.903,3.56),(.917,3.12),(.915,2.02),(.902,1.88),(.873,2.61)],black,flip=s<0)
-    for t_sensor,q_sensor in [(.726,3.35),(.399,2.626)]:
-        ball('Flush proximity sensor', face(.003)(t_sensor,q_sensor), (.004,.0105,.0105), steel if t_sensor < .6 else jade)
+    # AI modified: fit the sensor rings to the curved bumper rather than using protruding spheres.
+    def sensor(t, q, offset, finish):
+        centre = body(q, s * t)
+        normal = (body(q, s * t, 1) - centre).normalized()
+        right = Vector((0, 0, 1)).cross(normal).normalized()
+        up = normal.cross(right)
+        sweep(
+            'Front parking sensor • inset ring',
+            [[centre + normal * (offset + height) + radius * (right * cos(a) + up * sin(a))
+              for a in seq(0, 2 * pi, 36)[:-1]] for radius, height in [
+                  (0.011, -0.002), (0.011, 0.0005), (0.010, 0.0012),
+                  (0.0091, 0.0012), (0.0086, 0.0006), (0.0001, 0.0006),
+              ]],
+            shadow, wrap=True, flip=True, mats=[shadow, steel, finish], face_mat_fn=lambda j, k: (0, 1, 0, 0, 2)[j],
+        )
+
+    sensor(0.726, 3.35, 0.00025, jade)
+    sensor(0.318, 2.31, -0.009, black)
     trace('Bonnet vent rim', face(0.0018), HOOD_VENT_RAW, 0.0035, onyx, True)
     patch('Bonnet vent floor', face(-0.022), HOOD_VENT_RAW, shadow, steps=8, flip=s < 0)
     trace('Bonnet vent fin', face(-0.010), [(0.652, 11.62), (0.695, 12.04), (0.732, 12.576)], 0.0045, steel)
 
-    for q_s, a_s, b_s in [(1.42, 0.39, 0.715), (2.06, 0.36, 0.640)]:
+    # AI modified: loft a continuous painted return around each RWD shutter opening.
+    intakeOuter = [
+        (0.365, 2.30), (0.370, 2.51), (0.405, 2.571), (0.505, 2.568), (0.56, 2.416),
+        (0.641, 1.744), (0.728, 0.977), (0.746, 0.821), (0.723, 0.754), (0.617, 0.697),
+        (0.458, 0.654), (0.390, 0.65), (0.368, 0.75), (0.364, 1.18), (0.364, 1.788),
+    ]
+    intakeInner = [
+        (0.41, 2.28), (0.426, 2.433), (0.451, 2.467), (0.507, 2.455), (0.549, 2.293),
+        (0.610, 1.785), (0.661, 1.327), (0.671, 1.192), (0.655, 1.139), (0.589, 1.115),
+        (0.464, 1.106), (0.429, 1.141), (0.411, 1.256), (0.397, 1.473), (0.396, 1.941),
+    ]
+    intakeRows = []
+    for (t, q), (u, h) in zip(path(intakeOuter, True, 6), path(intakeInner, True, 6)):
+        intakeRows.append([body(mix(q, h, w), s * mix(t, u, w), d) for w, d in [
+            (-0.072, -0.036), (-0.065, -0.007), (-0.028, -0.004), (0, -0.003),
+            (0.15, -0.002), (0.31, -0.003), (0.81, -0.009), (0.96, -0.016), (1, -0.024), (1, -0.051),
+        ]])
+    sweep(
+        'Lower intake • painted lip and reveal', intakeRows + [intakeRows[0]], onyx, flip=s < 0,
+        mats=[onyx, jade, black], face_mat_fn=lambda j, k: 0 if k < 3 else 1 if k < 8 else 2,
+    )
+    trace('Shutter aperture reveal', face(-0.0025), intakeOuter, 0.0019, onyx, True, n=6)
+    patch('Active shutter backing', face(-0.036), intakeInner, black, steps=7, flip=s < 0)
+
+    # The centre shutter bridges the painted surround. Its ridges return into the recess at both ends.
+    for q, inner, outer in [(1.487, 0.362, 0.655), (1.955, 0.362, 0.604)]:
         sweep(
-            'Active grille slat',
-            [
-                [
-                    body(q_s + v, s * t, d)
-                    for v, d in [(-0.040, -0.056), (-0.050, -0.008), (0.036, -0.006), (0.062, -0.052)]
-                ]
-                for t in seq(a_s, b_s, 32)
-            ],
-            black,
-            s > 0,
+            'Active grille • shutter edge',
+            [[body(q + 0.043 * u * u + h, s * mix(inner, outer, u), d - 0.012 * u)
+              for h, d in [(-0.071, -0.041), (-0.047, -0.006), (-0.017, 0.0004),
+                           (0.006, 0.0013), (0.018, -0.0005), (0.055, -0.042)]]
+             for u in seq(0, 1, 28)],
+            black, flip=s > 0, mats=[black, onyx], face_mat_fn=lambda j, k: int(1 <= k < 4),
         )
-
-    # AI modified: the RWD intake has two painted corners around each shutter bank.
-    fang_up = [
-        (0.361, 2.63, 0.064),
-        (0.361, 2.48, 0.047),
-        (0.361, 2.18, 0.016),
-        (0.361, 1.84, 0.010),
-        (0.362, 1.48, 0.016),
-        (0.364, 1.15, 0.045),
-        (0.367, 0.84, 0.083),
+    sweep(
+        'Active grille • centre vane',
+        [[body(mix(1.48, 1.957, h) + 0.043 * u * u, s * mix(0.362, mix(0.656, 0.603, h), u), d - 0.015 * u)
+          for h, d in [(0, -0.001), (0.09, 0.0001), (0.91, -0.0003), (1, -0.001)]]
+         for u in seq(0, 1, 28)],
+        black, flip=s > 0,
+    )
+    sweep(
+        'Centre duct • dividing wall',
+        [[body(q, s * t, d) for t, d in [(0.349, -0.07), (0.353, -0.008), (0.358, -0.005),
+                                          (0.362, -0.005), (0.366, -0.011), (0.366, -0.055)]]
+         for q in seq(0.638, 2.65, 24)],
+        black, flip=s < 0,
+    )
+    innerLeg = [
+        (0, 2.614), (0.32, 2.615), (0.455, 2.623), (0.51, 2.604), (0.549, 2.528),
+        (0.59, 2.285), (0.675, 1.59), (0.747, 0.99), (0.761, 0.715),
     ]
     sweep(
-        'Lower intake green upright',
-        [
-            [
-                body(q, s * (t0 + w * u), d)
-                for u, d in [
-                    (0.0, -0.046),
-                    (0.0, 0.004),
-                    (0.18, 0.011),
-                    (0.84, 0.009),
-                    (1.0, -0.008),
-                    (1.0, -0.046),
-                ]
-            ]
-            for t0, q, w in path(fang_up, n=10)
-        ],
-        jade,
-        s > 0,
+        'Grille • piano black perimeter',
+        [[body(mix(q, h, w), s * mix(t, u, w), d) for w, d in [
+            (0, -0.011), (0.015, 0.0006), (0.082, 0.002), (0.74, -0.002), (0.92, -0.005),
+            (1, -0.010), (1, -0.022), (1.045, -0.052),
+        ]] for (t, q), (u, h) in zip(path(grilleEdge), path(innerLeg))],
+        onyx, flip=s < 0,
     )
-    ledge = [(0.367, 0.86), (0.430, 0.80), (0.560, 0.79), (0.690, 0.83), (0.747, 0.92)]
-    sweep(
-        'Lower intake green fang',
-        [
-            [
-                body(q + v, s * t, d)
-                for v, d in [
-                    (-0.14, -0.042),
-                    (-0.105, 0.005),
-                    (-0.040, 0.011),
-                    (0.030, 0.010),
-                    (0.120, -0.008),
-                    (0.240, -0.046),
-                ]
-            ]
-            for t, q in path(ledge, n=16)
-        ],
-        jade,
-        s < 0,
-    )
-    outer_leg = [(0.515, 2.87), (0.610, 2.48), (0.748, 1.32), (0.818, 0.56)]
-    trace('Grille outer A-pillar', face(0.003), outer_leg, 0.014, onyx)
-    trace('Inner duct bevel', face(-0.008), [(0.357, 0.84), (0.354, 1.75), (0.354, 2.68)], 0.010, onyx)
-    inletRim = [(0.369, 2.61), (0.487, 2.63), (0.554, 2.53), (0.617, 2.13), (0.740, 0.98), (0.724, 0.88)]
-    trace('Painted grille return', face(-0.002), inletRim, 0.010, jade)
-    trace('Shutter aperture reveal', face(-0.012), [(t - 0.007, q - 0.082) for t, q in inletRim], 0.007, steel)
 
-    # AI modified: the smoked lens wraps the tailgate; light guides stop short of the wordmark.
-    halo_wrap = [
-        (0.0, 26.89),
-        (0.47, 26.84),
-        (0.766, 26.768),
-        (0.872, 26.694),
-        (0.921, 26.599),
-        (0.946, 26.43),
-        (0.952, 26.147),
-        (0.946, 25.756),
-        (0.928, 25.475),
-        (0.892, 25.202),
-        (0.813, 25.053),
-        (0.662, 25.016),
-        (0.487, 24.975),
-    ]
-    trace('Halo dark bezel channel', face(-0.007), halo_wrap, 0.031, onyx)
-    patch(
-        'Halo upper taper',
-        face(0.004),
-        [(0.493, 24.81), (0.785, 24.871), (0.881, 25.03), (0.842, 25.325), (0.594, 25.30), (0.531, 25.18)],
-        onyx,
-        flip=s < 0,
-    )
-    trace('Halo smoked ruby lens', face(0.002), halo_wrap, 0.020, wine)
-    trace('Halo crimson LED strip', face(0.021), halo_wrap, 0.0058, ruby)
-    trace('Halo lens upper rim', face(0.008), [(t, q - 0.175) for t, q in halo_wrap[:4]], 0.0022, steel)
-    trace('Halo lens lower rim', face(0.008), [(t, q + 0.17) for t, q in halo_wrap[:4]], 0.0022, steel)
-    for t in seq(0.02, 0.884, 34):
-        trace(
-            'Tail optic flute',
-            face(0.016),
-            [(t, 26.764 - 0.212 * t * t), (t, 26.99 - 0.212 * t * t)],
-            0.00068,
-            wine,
-            n=1,
-        )
-
-    trace(
-        'Tailgate gap',
-        face(0.0012),
-        [(0.675, 20.6), (0.692, 22.2), (0.745, 24.0), (0.785, 26.2), (0.760, 28.9), (0.748, 30.8)],
-        0.0018,
-        shadow,
-    )
-    trace('Rear vent rim', face(0.0018), REAR_VENT_RAW, 0.0045, onyx, True)
-    patch('Rear vent cavity', face(-0.022), REAR_VENT_RAW, shadow, steps=6, flip=(s < 0))
-
-    # A painted bridge follows each lower bumper recess, with a separate horizontal reflector.
-    def rear_trim(t, q, lift):
-        return body(q, t * s, lift)
-
-    surround = [
-        (0.417, 33.75),
-        (0.427, 32.05),
-        (0.48, 31.29),
-        (0.77, 31.22),
-        (0.87, 31.44),
-        (0.94, 32.48),
-        (0.952, 33.54),
-    ]
-    trace('Rear bumper corner bead', face(0.013), surround, 0.016, onyx)
-    # The lower edge folds up to expose a deep black pocket under the painted shoulder.
-    blade_rows = []
-    for u in seq(0, 1, 58):
-        t = 0.44 + 0.496 * u
-        high = 31.61 + 0.43 * (1 - ease(u / 0.13)) + 0.997 * ease((u - 0.68) / 0.32) - 0.27 * u
-        low_edge = 32.67 + 1.18 * (1 - ease(u / 0.112)) + 0.967 * ease((u - 0.80) / 0.2) - 0.135 * u
-        low_edge = max(low_edge, high + 0.25)
-        blade_rows.append(
-            [
-                rear_trim(t, q, d)
-                for q, d in [
-                    (high, 0.007),
-                    (high + 0.061, 0.017),
-                    (mix(high, low_edge, 0.51), 0.027),
-                    (low_edge - 0.075, 0.023),
-                    (low_edge, 0.018),
-                    (low_edge, 0.004),
-                ]
-            ]
-        )
-    sweep('Painted rear valance arch', blade_rows, jade, flip=s > 0)
-    lens_path = [(0.519, 33.02), (0.61, 33.01), (0.754, 33.01), (0.850, 33.01)]
-    trace('Rear reflector socket', face(0.003), lens_path, 0.024, black)
-    trace('Rear reflector lens', face(0.018), lens_path, 0.013, wine)
-    trace('Rear reflector', face(0.031), lens_path, 0.0065, reflector)
-    trim = [(0.398, 33.49), (0.522, 33.52), (0.779, 33.50), (0.89, 33.52), (0.951, 33.54)]
-    trace('Corner undercut | horizontal ledge', face(0.018), trim, 0.017, onyx)
-    for t, q in [(0.493, 31.311), (0.782, 31.29)]:
-        ball('Rear parking sensor', face(0.024)(t, q), (0.009, 0.013, 0.011), black)
-
-trace('Lower grille surround', lambda t, q: body(q, t, 0.0025), GRILLE_POLY_RAW, 0.0095, onyx, True)
-patch('Central intake backing', lambda t, q: body(q, t, -0.072), GRILLE_POLY_RAW, shadow, steps=16)
-for q_l in (1.12, 1.56, 2.00):
-    line('Cooling louvre', [body(q_l, t, -0.056) for t in seq(-0.354, 0.354, 48)], 0.0055, black)
+trace('Lower grille surround', lambda t, q: body(q, t, 0.001), GRILLE_POLY_RAW, 0.002, onyx, True)
+patch('Central intake backing', lambda t, q: body(q, t, -0.072), GRILLE_POLY_RAW, shadow, steps=12)
+sweep(
+    'Front plate and sensor carrier',
+    [[body(q, t, d) for q, d in [
+        (1.879, -0.059), (1.92, -0.018), (1.94, -0.011), (2.583, -0.011), (2.622, -0.016), (2.686, -0.041),
+    ]] for t in seq(-0.36, 0.36, 52)],
+    black, flip=True,
+)
+sweep(
+    'Cooling louvre',
+    [[body(q, t, d) for q, d in [
+        (1.246, -0.066), (1.278, -0.033), (1.325, -0.022), (1.355, -0.02), (1.373, -0.022), (1.406, -0.065),
+    ]] for t in seq(-0.354, 0.354, 48)],
+    black, flip=True,
+)
+for t in seq(-0.24, 0.24, 4):
+    sweep('Cooling louvre support', [[body(q, t + w, d) for w, d in [
+        (-0.003, -0.074), (-0.002, -0.038), (0.002, -0.038), (0.003, -0.074),
+    ]] for q in seq(0.63, 1.96, 12)], black)
 
 # Drop the central lip below the raised, body-coloured duct floors.
 sweep(
@@ -2676,19 +2714,178 @@ sweep(
     onyx,
 )
 
-# Slimmer sharper gloss-black rear ducktail lip hugging upper halo taillight
-sweep('Rear ducktail lip', [[body(q, t, d * (1 - t ** 4)) for q, d in [(23.15, .001), (23.45, .008), (23.82, .020), (24.10, .024), (24.38, .018), (24.60, .001)]] for t in seq(-0.93, 0.93, 128)], onyx)
 
+# AI modified: both contours of each return are independent so the halo wraps the quarter
+# panel with a nearly level lower edge and ends in a swept point at the top.
+haloSections = [
+    # Outer and inner edges, each given as (transverse fraction, body station).
+    (0.000, 27.30, 0.000, 26.43),
+    (0.258, 27.28, 0.258, 26.41),
+    (0.516, 27.22, 0.516, 26.36),
+    (0.690, 27.14, 0.690, 26.29),
+    (0.768, 27.06, 0.768, 26.20),
+    (0.845, 26.91, 0.810, 26.12),
+    (0.907, 26.68, 0.848, 26.02),
+    (0.943, 26.27, 0.861, 25.93),
+    (0.957, 25.68, 0.865, 25.75),
+    (0.954, 25.04, 0.860, 25.57),
+    (0.929, 24.65, 0.845, 25.44),
+    (0.875, 24.54, 0.817, 25.36),
+    (0.768, 24.54, 0.768, 25.36),
+    (0.661, 24.55, 0.666, 25.34),
+    (0.565, 24.54, 0.592, 25.31),
+    (0.504, 24.51, 0.555, 25.24),
+    (0.476, 24.51, 0.527, 25.02),
+    (0.471, 24.58, 0.479, 24.71),
+    (0.471, 24.61, 0.472, 24.63),
+]
+
+
+def rearLamp(sideSign):
+    sections = path(haloSections, n=8)
+
+    def lampPoint(pair, fraction, depth):
+        a, q, b, r = pair
+        return body(mix(q, r, fraction), sideSign * mix(a, b, fraction), depth)
+
+    def lightBar(name, contour, finish, end=None):
+        bands = [[lampPoint(pair, u, d) for u, d in contour] for pair in sections[:end]]
+        sweep(name, bands, finish, flip=sideSign < 0)
+
+    lightBar('Halo | moulded black surround', [
+        (0, -.026), (0, .0005), (.020, .004), (.058, .006), (.103, .004),
+        (.142, .002), (.786, .001), (.935, .001), (.980, .004), (1, .002), (1, -.027),
+    ], onyx)
+    lightBar('Halo | inner reflector', [(.091, .005), (.19, .004), (.683, .002), (.77, .002)], steel)
+    lightBar('Halo | light pipe', [(.210, .005), (.235, .007), (.368, .007), (.398, .005)], ruby, -7)
+    lightBar('Halo | bright bevel', [(.149, .005), (.167, .006), (.18, .005)], silver, -5)
+    lightBar('Halo | optic divider', [(.40, .004), (.431, .006), (.484, .005), (.56, .003)], lens, -3)
+    lightBar('Halo | lower collector', [(.788, .003), (.80, .005), (.826, .005), (.836, .003)], steel, -8)
+    lightBar('Halo | smoked cover', [
+        (.056, .006), (.078, .010), (.13, .012), (.35, .014), (.68, .013), (.915, .009), (.96, .003),
+    ], taillamp_glass)
+    # The central reflector contains closely spaced angled prisms, behind the cover.
+    prisms, faces = [], []
+    for u in seq(.004, .858, 164):
+        # Use equal transverse pitch along the straight span despite unequal spline intervals.
+        strip = profile([(.0, 27.30, 26.43), (.258, 27.28, 26.41), (.516, 27.22, 26.36),
+                         (.690, 27.14, 26.29), (.768, 27.06, 26.20), (.820, 26.96, 26.10), (.858, 26.86, 26.0)], u)
+        start = len(prisms)
+        for du, depth in ((-.0018, .004), (0, .007), (.0018, .004)):
+            for width in (.595, .765):
+                prisms.append(body(mix(*strip, width), sideSign * (u + du + .011 * (width - .68)), depth))
+        for a in (start, start + 2):
+            face = (a, a + 2, a + 3, a + 1)
+            faces.append(face if sideSign > 0 else face[::-1])
+    mesh('Halo | prismatic reflector', prisms, faces, lens, smooth=False)
+    for station in (4, 12):
+        line('Halo | split at tailgate', [lampPoint(haloSections[station], u, d)
+            for u, d in [(0, .004), (.08, .010), (.35, .014), (.68, .013), (.91, .009), (1, .004)]],
+            .0027, shadow)
+
+
+# AI modified: use the opening and body flange as the two edges of the rear scuff plate.
+# This lets the panel fold under the bumper and leaves room for the separate side reflectors.
+valanceSections = [
+    (.347, .278, .400, .278),
+    (.344, .392, .405, .355),
+    (.344, .495, .417, .375),
+    (.357, .540, .445, .383),
+    (.395, .556, .497, .385),
+    (.532, .562, .562, .387),
+    (.668, .560, .678, .390),
+    (.758, .539, .770, .390),
+    (.832, .482, .817, .383),
+    (.867, .427, .835, .361),
+    (.882, .293, .845, .293),
+]
+
+
+def rearValance(sideSign):
+    def bumper(y, z, d):
+        x = 2.502 - .188 * (y * y - .16) - .049 * ease((y - .695) / .228) - .23 * (.55 - z)
+        return Vector((x + d, sideSign * y, z))
+
+    def crossSection(name, contour, finish):
+        bands = []
+        for a, h, b, k in path(valanceSections, n=8):
+            bands.append([bumper(mix(a, b, u), mix(h, k, u), d) for u, d in contour])
+        sweep(name, bands, finish, flip=sideSign > 0)
+
+    crossSection('Rear valance | satin perimeter', [
+        (0, -.195), (0, -.012), (.018, -.003), (.042, .001), (.102, .002),
+        (.215, .001), (.249, -.002), (.26, -.007), (.295, -.007),
+    ], onyx)
+    crossSection('Rear valance | painted return', [
+        (.272, -.006), (.29, -.003), (.341, -.002), (.492, -.004), (.695, -.011),
+        (.867, -.019), (.931, -.027), (.978, -.036), (1, -.044),
+    ], jade)
+    crossSection('Rear valance | reflector housing', [(1, -.044), (1, -.105)], black)
+    for y, z in [(.38, .525), (.702, .533)]:
+        p = bumper(y, z, .002)
+        turn = (0, -.215, sideSign * .376 * y)
+        ball('Park assist | sensor ring', p, (.004, .0125, .0125), steel, turn)
+        ball('Park assist | ultrasonic sensor', p + Vector((.003, 0, 0)), (.003, .009, .009), black, turn)
+
+    # Carry the black shelf out to the front edge under the recessed reflector.
+    sweep('Rear valance | foot', [
+        [bumper(y, z + .012 * (y / .88) ** 3, d) for z, d in [
+            (.276, -.235), (.253, -.065), (.256, -.019), (.267, -.006),
+            (.283, .001), (.296, 0), (.298, -.004), (.298, -.078), (.345, -.077),
+        ]] for y in seq(0, .883, 68)], black, flip=sideSign < 0)
+    sweep('Rear valance | insert', [
+        [bumper(y, z, -.048) for z in [.291, .396]]
+        for y in seq(.392, .856, 36)], black, flip=sideSign < 0)
+    for name, r, d, finish in [('frame', .026, -.043, black), ('lens', .010, -.038, wine),
+                                ('reflective insert', .0075, -.034, reflector)]:
+        sweep('Reflector | ' + name, [
+            [bumper(y, .339 + .008 * (y - .436) + r * v * c, depth + d) for v, depth in
+                [(-1, -.014), (-1, -.003), (-.86, 0), (.78, 0), (1, -.004), (1, -.014)]]
+            for y, c in [(.429, .2), (.433, .78), (.438, 1)] +
+                [(y, 1) for y in seq(.45, .788, 28)] + [(.798, 1), (.803, .78), (.807, .21)]
+        ], finish, flip=sideSign < 0)
+
+
+for s in (-1, 1):
+    rearLamp(s)
+    rearValance(s)
+    trace('Tailgate gap', lambda t, q: body(q, s * t, .0016 - recess_depth(q, t)),
+          [(.675, 20.6), (.692, 22.2), (.753, 23.8), (.768, 24.55), (.768, 25.36), (.768, 26.2),
+           (.768, 27.06), (.759, 28.32), (.751, 29.25), (.744, 30.42)], .0018, shadow)
+    # Carry the rear quarter joint across the corner and into the wheel arch flare.
+    quarter = [body(24.22 + 1.91 * u - .486 * u * u, s * (1 - .044 * u * u), .0007)
+               for u in seq(1, 0, 20)]
+    joint = [(x_tail, quarter[-1].z), (2.06, .794), (1.95, .730), (1.88, .696)]
+    line('Rear quarter joint', quarter + [side(s, x, z, .0007) for x, z in path(joint, n=6)[1:]], .0014, shadow)
+    trace('Rear vent rim', lambda t, q: body(q, s * t, .0018), REAR_VENT_RAW, .0028, onyx, True)
+    patch('Rear vent cavity', lambda t, q: body(q, s * t, -.022), REAR_VENT_RAW, shadow, steps=6, flip=s > 0)
+
+line('Tailgate | upper joint', [body(24.59 - .01 * t * t, t, .001) for t in seq(-.471, .471, 60)], .0018, shadow)
+sweep('Rear ducktail lip', [
+    [body(q, t, d * (1 - .48 * (t / .755) ** 4)) for q, d in [
+        (23.15, -.001), (23.45, .006), (23.78, .019), (23.95, .023),
+        (24.06, .021), (24.12, .016), (24.14, -.003),
+    ]] for t in seq(-.755, .755, 124)], onyx, flip=True)
 sweep(
     'Diffuser surround',
     [
-        [body(q, t, 0.00368 - recess_depth(q, t)) for q in seq(30.42 + 1.91 * ease((abs(t) - 0.813) / 0.176), 34.0, 48)]
+        [body(q, t, 0.00368 - recess_depth(q, t)) for q in seq(30.42 + 1.87 * ease((abs(t) - 0.776) / 0.186), 34.0, 48)]
         for t in seq(-1, 1, 180)
     ],
     onyx,
+    flip=True,
 )
-for y_f in (-0.385, -0.285, 0.285, 0.385):
-    box('Diffuser fin', (2.23, y_f, 0.261), (0.224, 0.013, 0.066), onyx, 0.006, (0, -0.36, 0))
+for s in (-1, 1):
+    for x, y in [(2.335, .376), (2.281, .617)]:
+        box('Diffuser fin', (x, s * y, .256), (.188, .030, .043), black, .006, (0, -.08, 0))
+
+# Lower crease and central release are separate from the gloss-black plate carrier.
+sweep('Rear bumper | recessed sill', [
+    [(x - .10 * y * y, y, z) for x, z in [
+        (2.340, .314), (2.424, .324), (2.446, .345), (2.453, .374), (2.451, .381), (2.415, .423),
+    ]] for y in seq(-.35, .35, 32)], onyx)
+box('Rear bumper | lower release', (2.451, 0, .364), (.010, .175, .024), black, .005, (0, -.23, 0))
+box('Rear bumper | release face', (2.457, 0, .365), (.006, .143, .012), steel, .003, (0, -.23, 0))
 
 ball('Front parking optic bezel', body(3.365, 0, 0.002), (0.005, 0.012, 0.012), black)
 ball('Front parking optic', body(3.365, 0, 0.007), (0.003, 0.008, 0.008), lens)
@@ -2699,7 +2896,7 @@ lettering(
     'Front plate text', 'XIAOMI  YU7', (p_front.x - 0.014, 0, p_front.z), (-1, 0, 0), (0, 0, 1), 0.042, silver, 1.15
 )
 
-p_rear = body(31.93, 0.0, 0.008)
+p_rear = body(31.93, 0.0, 0.007)
 rn = Vector((cos(0.18), 0, -sin(0.18))).normalized()
 ru = Vector((sin(0.18), 0, cos(0.18))).normalized()
 box('Rear plate frame', tuple(p_rear + rn * 0.008), (0.018, 0.47, 0.138), onyx, 0.006, (0, 0.18, 0))
@@ -2708,151 +2905,236 @@ lettering('Rear plate text', 'XIAOMI  YU7', tuple(p_rear + rn * 0.0230), tuple(r
 
 ball('Rear view camera housing', body(31.12, 0, 0.006), (0.009, 0.026, 0.015), black)
 ball('Rear view optic', body(31.12, 0, 0.015), (0.002, 0.010, 0.010), lens)
-p_tail_txt = body(25.75, 0.0, -0.016)
+p_tail_txt = body(25.75, 0.0, -0.020)
 lettering(
-    'Tail signature', 'X I A O M I', (p_tail_txt.x + 0.004, 0, p_tail_txt.z), (1, 0, 0), (0, 0, 1), 0.035, silver, 1.25
+    'Tail signature', 'x ı a o m ı', (p_tail_txt.x + 0.0002, 0, p_tail_txt.z), (1, 0, 0), (0, 0, 1), 0.062, silver, 0.985
 )
-p_yu7_txt = body(29.70, 0.648, 0.005)
+p_yu7_txt = body(29.91, 0.648, 0.004)
 lettering(
-    'Model badge', 'YU7', (p_yu7_txt.x + 0.004, p_yu7_txt.y, p_yu7_txt.z), (1, 0, 0), (0, 0, 1), 0.036, silver, 1.05
+    'Model badge', 'YU7', (p_yu7_txt.x, p_yu7_txt.y, p_yu7_txt.z), (1, 0.244, 0), (0, 0, 1), 0.039, silver, 1.05
 )
 
-# Small raised Chinese lettering on the left of the powered hatch.
-for strokes, center in [
-    (
-        [
-            [(-0.016, 0.006), (-0.022, -0.009)],
-            [(0.0, 0.016), (0, -0.014), (-0.005, -0.015)],
-            [(0.013, 0.007), (0.022, -0.009)],
-        ],
-        -0.659,
-    ),
-    (
-        [
-            [(-0.014, 0.016), (-0.009, 0.009)],
-            [(0.014, 0.016), (0.009, 0.009)],
-            [(-0.019, 0.005), (0.019, 0.005)],
-            [(0, 0.018), (0, -0.018)],
-            [(-0.002, 0.005), (-0.018, -0.013)],
-            [(0.002, 0.005), (0.018, -0.013)],
-        ],
-        -0.603,
-    ),
+
+# AI modified: use bevelled, raised strokes fitted to the hatch.
+for contour in [
+    [(-50, 12), (-42, 12), (-46, -14), (-54, -14)],
+    [(-35, 15), (-27, 15), (-27, -10), (-28, -13), (-31, -16), (-39, -16), (-40, -9), (-35, -9)],
+    [(-21, 12), (-13, 12), (-8, -14), (-16, -14)],
+    [(-1, 14), (7, 14), (10, 6), (2, 6)],
+    [(27, 14), (35, 14), (32, 6), (24, 6)],
+    [(-2, 4), (13, 4), (13, 15), (21, 15), (21, 4), (36, 4), (36, -3), (31, -3),
+     (38, -16), (29, -16), (23, -3), (21, -3), (21, -16), (13, -16), (13, -3),
+     (11, -3), (5, -16), (-4, -16), (3, -3), (-2, -3)],
 ]:
-    for stroke in strokes:
-        line(
-            'Xiaomi | tail script',
-            [body(29.70 - z / 0.094, center + y / 0.95, 0.005) for y, z in stroke],
-            0.0025,
-            silver,
-        )
+    width = len(contour)
+    verts = [body(29.91 - z / 92, -.613 + y / 920, d) for d in [-.001, .0035] for y, z in contour]
+    sides = [(i, i + width, (i + 1) % width + width, (i + 1) % width) for i in range(width)]
+    sides.extend([tuple(range(width)), tuple(reversed(range(width, 2 * width)))])
+    bev(mesh('Xiaomi | tail script', verts, sides, silver, False), .00045)
 
 # =============================================================================
 # 04 | 21" PHANTOM BLADE WHEELS — Track 1694 / 1700 mm | Tyre 245/45 & 275/40 R21
 # =============================================================================
 R_TYRE = 0.377
-R_RIM = 0.278
+sidewall = mat('Tyre | Satin sidewall', (.014, .015, .017), rough=.51)
+rubberPrint = mat('Tyre | Raised lettering', (.038, .041, .047), rough=.58)
+wheelFace = mat('07  |  Brushed wheel face', (.71, .73, .76), .77, .27, .35, .075)
+
+def createWheel(xc, s):
+    isFront = xc < 0
+    yCenter = .847 if isFront else .850
+    width = .245 if isFront else .275
+    rim = yCenter + width / 2 - .008
+    group('04   |   ' + ('Front' if isFront else 'Rear') + (' left' if s < 0 else ' right'))
+
+    def wheel(a, r, h):
+        return (xc + r * cos(a), s * (rim + h), R_TYRE + r * sin(a))
+
+    def spin(name, section, finish, count=112):
+        angles = seq(0, 2 * pi, count)[:-1]
+        return sweep(name, [[wheel(a, r, h) for a in angles] for r, h in section], finish, s > 0, True)
+
+    # AI modified: the shoulder grooves open into the outer rain channels, leaving
+    # a continuous crown and a wider contact band on the 275 mm rear tyres.
+    inner = .008 - width
+    spin('Outer sidewall • rim protector', [
+        (.271, -.005), (.279, .002), (.284, .006), (.29, .007), (.297, .005),
+        (.306, .006), (.32, .008), (.349, .006), (.355, .004), (.36, .001)
+    ], sidewall, 144)
+    for r, h in [(.289, .007), (.3, .0054), (.331, .0074), (.353, .005)]:
+        spin('Sidewall moulding', [(r-.0008, h-.0003), (r, h+.00065), (r+.0008, h-.0003)], tire)
+    band = width - .088
+    crown = [(.376, -.036)]
+    for f in (.18, .40, .61, .82):
+        h = -.036 - f * band
+        crown.extend([(.377, h+.006), (.376, h+.0048), (.37, h+.0033),
+                      (.37, h-.0033), (.376, h-.0048), (.377, h-.006)])
+    crown.append((.376, inner+.044))
+    spin('Four longitudinal rain grooves', crown, tire, 144)
+    spin('Inner sidewall', [(.36, inner+.007), (.349, inner+.002), (.32, inner),
+                           (.295, inner+.003), (.27, inner+.014)], tire)
+    for isOuter in (True, False):
+        rows = []
+        for r, h, skew, depth in [
+            (.36, .001, .0, .0), (.364, -.002, .003, .0019), (.371, -.011, .008, .0035),
+            (.375, -.023, .016, .0037), (.376, -.034, .027, .0028), (.376, -.036, .031, .0)
+        ]:
+            rows.append([wheel((n + phase) * pi / 36 + skew, r - depth * cut,
+                               h if isOuter else inner+.008-h)
+                         for n in range(72) for phase, cut in [(0,1), (.047,0), (.87,0), (.925,1)]])
+        sweep('Tread • transverse drainage', rows, tire, isOuter == (s > 0), True)
+
+    # AI modified: bend the bundled typeface around the sidewall. No external
+    # font or decal textures are needed when the mesh is exported to the web.
+    def imprint(caption, angle, size, spacing):
+        font = bpy.data.curves.new('Sidewall type', 'FONT')
+        font.body = caption
+        font.size = size
+        font.align_x = font.align_y = 'CENTER'
+        font.space_character = spacing
+        font.shear = .18
+        font.offset = .00025
+        font.resolution_u = 3
+        font.extrude = .0007
+        label = link(bpy.data.objects.new('Tyre • ' + caption, font))
+        bpy.context.view_layer.update()
+        letters = bpy.data.meshes.new_from_object(label.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(label, do_unlink=True)
+        bpy.data.curves.remove(font)
+        for v in letters.vertices:
+            x, y, z = v.co
+            v.co = wheel(angle + s * x / .342, .342 + y, .007 - .069 * y + z)
+        letters.materials.append(rubberPrint)
+        letters.update()
+        link(bpy.data.objects.new('Tyre • ' + caption, letters))
+
+    for angle in (pi/2, -pi/2):
+        imprint('MICHELIN', angle - s*.22, .025, 1.19)
+        imprint('PRIMACY 5 ENERGY', angle + s*.34, .013, 1.12)
+        imprint('245/45 R21' if isFront else '275/40 R21', angle - s*.74, .013, 1.07)
+        ribs = []
+        faces = []
+        for j in range(19):
+            a = angle + 1.26 + j*.018
+            i = len(ribs)
+            ribs.extend([wheel(a, .333, .0077), wheel(a+.009, .333, .0077),
+                         wheel(a+.022, .352, .0056), wheel(a+.013, .352, .0056)])
+            faces.append((i, i+3, i+2, i+1) if s < 0 else (i, i+1, i+2, i+3))
+        mesh('Moulded shoulder ribs', ribs, faces, tire, False)
+
+    spin('Gloss black barrel', [
+        (.245, inner+.022), (.25, -.05), (.259, -.009), (.263, .003),
+        (.268, .008), (.275, .008), (.278, .004), (.278, inner+.022), (.245, inner+.022)
+    ], onyx)
+    # AI modified: keep a clean swept band between the perforations and hub.
+    disc = .183 if isFront else .173
+    spin('Brake disc', [(.073, -.069), (.101, -.069), (.104, -.066),
+                        (disc-.003, -.066), (disc, -.069), (disc, -.1), (.073, -.1)], rotor)
+    spin('Rotor bell', [(.001, -.048), (.083, -.048), (.091, -.051), (.098, -.066), (.104, -.068)], black, 72)
+    for radius in (.111, .114, disc-.011, disc-.006):
+        spin('Brake track', [(radius, -.0657), (radius+.0007, -.0657)], black, 80)
+    holes, faces = [], []
+    for a in seq(0, 2*pi, 16)[:-1]:
+        for j, r in enumerate([.12, .14, disc-.027, disc-.014]):
+            i = len(holes)
+            holes.extend([wheel(a + j*.049 + s*.00225/r*cos(k), r+.00225*sin(k), -.0655)
+                          for k in seq(0, 2*pi, 8)[:-1]])
+            faces.append(tuple(range(i, i+8)))
+    mesh('Ventilated disc • perforations', holes, faces, shadow, False)
+
+    # The smaller rear casting sits ahead of the axle.
+    side = 1 if isFront else -1
+    def brake(x, y, z):
+        return (xc + side*x, s*(rim+y), R_TYRE+z)
+
+    height = .129 if isFront else .093
+    rows = []
+    for t in seq(-1, 1, 24):
+        shoulder = sqrt(max(0, 1 - t*t))
+        innerEdge = disc-.065 - .041*t*t
+        outerEdge = disc+.031 - .038*t*t
+        face = -.041 + .013*shoulder + .003*cos(2*pi*t)
+        rows.append([brake(x, h, height*t) for x, h in [
+            (innerEdge, -.055), (innerEdge+.006, face-.004), (innerEdge+.017, face),
+            (outerEdge-.018, face), (outerEdge-.005, face-.005), (outerEdge, face-.015),
+            (outerEdge, -.108), (outerEdge-.012, -.117), (innerEdge, -.117)
+        ]])
+    sweep('Brake caliper • forged bridge', rows, gold, side*s < 0, True)
+    for row in (rows[0], rows[-1]):
+        reverse = (row is rows[0]) == (s*side < 0)
+        face = tuple(range(len(row)))
+        mesh('Brake caliper • end', row, [face[::-1] if reverse else face], gold, False)
+    for sign in (-1, 1):
+        box('Caliper • piston shoulder', brake(disc-.029,-.046,sign*height*.68), (.065,.035,.049),
+            gold, .011, (0, .25*side*sign, 0))
+        box('Caliper bridge', brake(disc-.012,-.075,sign*height*.71), (.063,.085,.033),
+            gold, .008, (0, .32*side*sign, 0))
+        box('Brake pad clip', brake(disc+.019,-.049,sign*height*.49), (.014,.027,.022),
+            rotor, .003, (0, .3*side*sign, 0))
+        box('Brake clip • latch', brake(disc+.011,-.033,sign*height*.48), (.013,.015,.014),
+            rotor, .004, (0, .3*side*sign, 0))
+        box('Brake caliper • casting joint', brake(disc-.003,-.043,sign*height*.82), (.061,.012,.003),
+            black, .0009, (0, .3*side*sign, 0))
+    if isFront:
+        lettering('Caliper • brembo', 'brembo', brake(.171,-.023,.016), (0,s,0), (-s,0,0), .023, black)
+
+    # AI modified: the five machined faces are offset tangentially. Each ends
+    # in a tapered point beside a lug and leaves a gap in the polished rim.
+    def blade(a, points, level, thickness, finish, bevel):
+        vertices = []
+        for h in (level-thickness, level):
+            for r, w in points:
+                dish = .018 * (1 - limit((r - .032) / .211))**2
+                vertices.append((xc + r*cos(a) + s*w*sin(a), s*(rim+h-dish),
+                                 R_TYRE + r*sin(a) - s*w*cos(a)))
+        n = len(points)
+        faces = [tuple(reversed(range(n))), tuple(range(n, 2*n))]
+        faces.extend([(j, (j+1)%n, (j+1)%n+n, j+n) for j in range(n)])
+        bev(mesh('Phantom blade • bevelled spoke', vertices, faces, finish, False), bevel)
+
+    def stud(name, a, distance, profile, finish, steps):
+        rings = [[tuple(Vector(wheel(a, distance, h)) + Vector((r*cos(k), 0, r*sin(k))))
+                  for k in seq(0, 2*pi, steps)[:-1]] for r,h in profile]
+        return sweep(name, rings, finish, s > 0, True)
+
+    spin('Centre hub', [(.001, -.003), (.042, -.003), (.067, -.008), (.078, -.023), (.071, -.063)], onyx, 80)
+    for j in range(5):
+        a = (pi if s > 0 else 0) - s * (j * .4*pi + .717)
+        blade(a, [(.033,.006), (.236,-.012), (.269,.003), (.277,.035),
+                  (.265,.081), (.026,.079), (.019,.069)], .006, .032, onyx, .004)
+        blade(a, [(.085,.026), (.095,.009), (.238,-.004), (.257,.006), (.263,.028)],
+              .008, .008, steel, .002)
+        blade(a, [(.031,.065), (.054,.039), (.065,.035), (.273,.032), (.266,.074),
+                  (.032,.074), (.028,.071)], .010, .005, wheelFace, .0014)
+        sweep('Diamond turned rim', [
+            [wheel(a - s*u, r, h) for u in seq(.298, 1.348, 25)]
+            for r, h in [(.265,.006), (.267,.009), (.268,.0094), (.273,.0094), (.274,.009), (.276,.006)]
+        ], wheelFace, wrap=False)
+        lug = a - s*.225
+        stud('Bolt recess', lug, .057, [(.0001,-.003), (.012,-.003), (.016,.0004), (.019,-.002), (.020,-.012)], onyx, 24)
+        stud('Wheel bolt • hex', lug, .057, [(.0001,.0002), (.008,.0002), (.011,-.002), (.011,-.006)], steel, 6)
+    spin('Centre cap bezel', [(.001,.002), (.028,.002), (.03,.001), (.032,-.006)], steel, 64)
+    spin('Centre cap • gloss black', [(.001,.003), (.028,.003), (.03,.001)], onyx, 64)
+    spin('Centre emblem', [(.0001,.005), (.018,.005), (.02,.003)], silver, 64)
+    mi_glyph(wheel(0, 0, .005), (0, s, 0), (0, 0, 1), .031)
+    valve = (pi if s > 0 else 0) - s * (-1.06 if isFront else .07)
+    stud('Valve seal', valve, .249, [(.001,-.014), (.009,-.014), (.012,-.02), (.013,-.064)], black, 16)
+    stud('Valve stem', valve, .249, [(.001,-.001), (.005,-.001), (.006,-.003), (.006,-.016)], rotor, 12)
+    stud('Valve cap', valve, .249, [(.001,.003), (.005,.003), (.006,.001), (.006,-.006)], black, 12)
+
+    hub = link(bpy.data.objects.new('Wheel pivot', None))
+    hub.empty_display_size = .05
+    hub.location = (xc, yCenter*s, R_TYRE)
+    bpy.context.view_layer.update()
+    for o in list(col.objects):
+        if o != hub:
+            o.parent = hub
+            o.matrix_parent_inverse = hub.matrix_world.inverted()
+
 
 for xc in axles:
-    is_front = (xc < 0)
-    # Model track widths: Front 1694 mm (center y=0.847), Rear 1700 mm (center y=0.850)
-    # Staggered tyre widths: Front 245 mm, Rear 275 mm
-    y_center = 0.847 if is_front else 0.850
-    w_tyre = 0.245 if is_front else 0.275
-    y_outer_face = y_center + w_tyre * 0.5
-    y_rim_ref = y_outer_face - 0.008
-
     for s in (-1, 1):
-        group('04   |   ' + ('Front' if is_front else 'Rear') + (' left' if s < 0 else ' right'))
-        def wheel(a, r, h):
-            return (xc + r * cos(a), s * (y_rim_ref + h), R_TYRE + r * sin(a))
-        def spin(name, ps, m, N=112):
-            return sweep(name, [[wheel(a, r, h) for a in seq(0, 2 * pi, N)[:-1]] for r, h in ps], m, s > 0, True)
-
-        # Symmetric tyre profile around y_center (outer bulge at h=+0.008, inner bulge at h=+0.008-w_tyre)
-        h_out = 0.008
-        h_in = h_out - w_tyre
-        spin('Tyre • 21 inch sport', [
-            (R_RIM - 0.006, h_in + 0.008), (0.325, h_in), (0.355, h_in + 0.004),
-            (R_TYRE - 0.003, h_in + 0.024), (R_TYRE, h_in + 0.044),
-            (R_TYRE, h_out - 0.044), (R_TYRE - 0.004, h_out - 0.026), (R_TYRE - 0.014, h_out - 0.012),
-            (0.350, h_out - 0.003), (0.318, h_out), (0.294, h_out - 0.003), (R_RIM - 0.002, 0.0),
-            (R_RIM - 0.008, -0.020), (R_RIM - 0.006, h_in + 0.008)
-        ], tire)
-
-        for frac in (0.28, 0.50, 0.72):
-            ht = mix(h_out - 0.044, h_in + 0.044, frac)
-            spin('Tread channel', [(R_TYRE + 0.0002, ht - 0.004), (R_TYRE + 0.0005, ht + 0.004)], shadow)
-        for r, h in [(0.296, h_out - 0.002), (0.312, h_out), (0.346, h_out - 0.004), (0.360, h_out - 0.011)]:
-            spin('Sidewall bead', [(r - 0.001, h), (r, h + 0.001), (r + 0.001, h)], tire)
-
-        # Deep gloss-black 21" barrel + crisp diamond-cut outer rim lip
-        spin('Wheel barrel', [
-            (0.246, h_in + 0.022), (R_RIM - 0.004, h_in + 0.022), (R_RIM + 0.002, -0.008),
-            (R_RIM, 0.006), (R_RIM - 0.010, 0.009), (R_RIM - 0.016, 0.002),
-            (0.252, -0.022), (0.246, h_in + 0.022)
-        ], onyx)
-        spin('Diamond-cut rim ring', [(R_RIM - 0.011, 0.006), (R_RIM - 0.008, 0.010), (R_RIM - 0.001, 0.010), (R_RIM + 0.001, 0.004)], silver)
-
-        # Large cross-drilled sport brake disc scaled cleanly inside 21" barrel
-        spin('Cross-drilled brake disc', [(0.001, -0.105), (0.196, -0.105), (0.201, -0.099), (0.201, -0.068), (0.197, -0.065), (0.001, -0.065)], rotor)
-        spin('Rotor hat', [(0.001, -0.064), (0.094, -0.064), (0.096, -0.046), (0.001, -0.046)], steel)
-        vs = []; fs = []
-        for a in seq(0, 2 * pi, 32)[:-1]:
-            for j, r in enumerate((0.126, 0.148, 0.172, 0.186)):
-                i = len(vs)
-                vs += [wheel(a + j * 0.036 + 0.0036 / r * cos(k), r + 0.0036 * sin(k), -0.064) for k in seq(0, 2 * pi, 8)[:-1]]
-                fs.append(tuple(range(i, i + 8)))
-        mesh('Rotor cross-drilling', vs, fs, shadow)
-
-        # Sculpted curved yellow Brembo 4-piston caliper
-        cal_a0 = -0.58 if is_front else (pi - 0.52)
-        cal_a1 = 0.58 if is_front else (pi + 0.52)
-        cal_rows = []
-        for u in seq(0.0, 1.0, 18):
-            a = mix(cal_a0, cal_a1, u)
-            bulge = sin(u * pi) ** 0.45
-            r_in = 0.142
-            r_out = 0.206 + 0.010 * bulge
-            hc_out = -0.022 + 0.006 * bulge
-            hc_in = -0.118
-            cal_rows.append([
-                wheel(a, r_in, hc_out), wheel(a, r_out, hc_out),
-                wheel(a, r_out + 0.006, mix(hc_out, hc_in, 0.25)),
-                wheel(a, r_out + 0.006, mix(hc_out, hc_in, 0.75)),
-                wheel(a, r_out, hc_in), wheel(a, r_in, hc_in),
-            ])
-        sweep('Brembo yellow caliper', cal_rows, gold, flip=(s > 0), wrap=True)
-
-        # True 21" Phantom Blade (幻刃) tangential offset 5-spoke design
-        def spoke(a, pts, h, d, m, b):
-            vs = []
-            for depth in [h - d, h]:
-                for r, w in pts:
-                    dish = -0.058 * (R_RIM - 0.005 - r)
-                    vs.append((xc + r * cos(a) - w * sin(a) * s, s * (y_rim_ref + depth + dish), R_TYRE + r * sin(a) + w * cos(a) * s))
-            n = len(pts)
-            fs = [tuple(range(n)), tuple(reversed(range(n, 2 * n)))] + [((j + 1) % n, j, j + n, (j + 1) % n + n) for j in range(n)]
-            bev(mesh('Phantom blade spoke', vs, fs, m, False), b)
-
-        sc = R_RIM / 0.290
-        for j in range(5):
-            a = j * pi * 0.4 + 0.22
-            spoke(a, [(r * sc, w * sc) for r, w in [(.048, -.062), (.276, -.060), (.284, .012), (.225, .034), (.060, .042)]], 0.006, 0.028, onyx, 0.004)
-            spoke(a, [(r * sc, w * sc) for r, w in [(.062, -.054), (.282, -.054), (.284, -.020), (.074, -.018)]], 0.013, 0.006, silver, 0.0018)
-            spoke(a, [(r * sc, w * sc) for r, w in [(.095, -.014), (.278, -.016), (.274, .004), (.120, .014)]], 0.009, 0.004, steel, 0.0015)
-            ball('Lug bolt', wheel(a + 0.48, 0.046, -0.006), (0.008, 0.005, 0.008), steel)
-
-        spin('Centre hub', [(0.0001, 0.003), (0.033, 0.003), (0.039, -0.001), (0.065, -0.003), (0.075, -0.028), (0.075, -0.060)], onyx)
-        spin('Floating centre emblem', [(0.0001, 0.005), (0.023, 0.005), (0.025, 0.003)], silver, 64)
-        mi_glyph(wheel(0, 0, 0.005), (0, s, 0), (0, 0, 1), 0.036)
-
-        hub = link(bpy.data.objects.new('Wheel pivot', None))
-        hub.empty_display_size = 0.05; hub.location = (xc, y_center * s, R_TYRE)
-        bpy.context.view_layer.update()
-        for o in list(col.objects):
-            if o != hub:
-                o.parent = hub; o.matrix_parent_inverse = hub.matrix_world.inverted()
+        createWheel(xc, s)
 
 group('00   |   Xiaomi YU7')
 vehicle = link(bpy.data.objects.new('YU7   |   Exterior', None))
@@ -3065,8 +3347,8 @@ for owner in (scene, layout, loading, cutaway, dashView):
     owner.camera = markers[0].camera
     owner['Reference'] = '2026 YU7 RWD | 4999 x 1996 x 1608 mm. 3,000 mm wheelbase. Estimated interior packaging.'
 bpy.context.window.scene = scene
-guide = bpy.data.texts.new('先读我 · YU7 v6')
-guide.write("""小米 YU7 · 2026 款后驱标准版 | v6
+guide = bpy.data.texts.new('先读我 · YU7 v7')
+guide.write("""小米 YU7 · 2026 款后驱标准版 | v7
 右上角切换场景，在时间轴上输入下列帧号。小键盘 0 进入相机视图，F12 渲染。
 01  整车     1 前侧 / 11 后侧 / 21 正侧 / 31 正前 / 41 正后 / 61 后排
 02  内部空间 71 侧面拆视 / 111 座椅近景
